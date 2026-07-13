@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Today's Calls — HPC Prep Grinds</title>
+<style>
+  :root {
+    --ink: #1e2422;
+    --paper: #f2efe9;
+    --card: #ffffff;
+    --line: #d9d3c7;
+    --accent: #b3542a;
+    --accent-ink: #ffffff;
+    --good: #3d6b4f;
+    --muted: #6b6459;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--paper);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink);
+  }
+  #app {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 20px 14px 40px;
+  }
+
+  .topline { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
+  .topline h1 { font-family: Georgia, 'Times New Roman', serif; font-size: 22px; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+  .topline .count { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .progress-track { height: 6px; background: var(--line); border-radius: 4px; overflow: hidden; margin-bottom: 22px; }
+  .progress-fill { height: 100%; background: var(--good); border-radius: 4px; transition: width 0.35s ease; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 26px 22px 22px; box-shadow: 0 1px 2px rgba(30,36,34,0.04), 0 8px 24px rgba(30,36,34,0.05); }
+
+  .eyebrow { display: inline-block; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
+    font-weight: 700; color: var(--accent); background: rgba(179,84,42,0.08); padding: 4px 9px; border-radius: 999px; margin-bottom: 12px; }
+
+  .company { font-family: Georgia, 'Times New Roman', serif; font-size: 27px; line-height: 1.15; font-weight: 700; margin: 0 0 4px; }
+  .region { font-size: 14px; color: var(--muted); margin-bottom: 18px; }
+
+  .angle { font-size: 15.5px; line-height: 1.55; margin: 0 0 22px; padding: 14px 16px;
+    background: var(--paper); border-left: 3px solid var(--accent); border-radius: 4px; }
+
+  .call-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%;
+    padding: 18px 16px; font-size: 20px; font-weight: 700; letter-spacing: 0.01em; background: var(--accent);
+    color: var(--accent-ink); border: none; border-radius: 12px; text-decoration: none; margin-bottom: 10px; cursor: pointer; }
+  .call-btn .phone-num { font-variant-numeric: tabular-nums; }
+
+  .address-line { font-size: 13px; color: var(--muted); text-align: center; margin-bottom: 18px; }
+
+  .email-label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+  .email-input {
+    display: block; width: 100%; padding: 11px 12px; font-size: 14px;
+    border: 1.5px solid var(--line); border-radius: 8px; margin-bottom: 18px;
+    font-family: inherit; color: var(--ink); background: #fff;
+  }
+  .email-input:focus { outline: none; border-color: var(--accent); }
+
+  .divider { border: none; border-top: 1px dashed var(--line); margin: 0 0 18px; }
+
+  .outcome-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; margin-bottom: 10px; }
+  .outcome-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .outcome-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 8px;
+    border-radius: 10px; border: 1.5px solid var(--line); background: #fff; font-size: 13px; font-weight: 600;
+    color: var(--ink); cursor: pointer; line-height: 1.25; text-align: center; }
+  .outcome-btn:hover { border-color: var(--accent); }
+  .outcome-btn .tag { font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--accent); font-weight: 800; }
+
+  .done-screen { text-align: center; padding: 50px 20px; }
+  .done-screen .big-tick { font-size: 40px; margin-bottom: 10px; }
+  .done-screen h2 { font-family: Georgia, serif; font-size: 24px; margin: 0 0 8px; }
+  .done-screen p { color: var(--muted); font-size: 14px; margin: 0 0 20px; }
+  .reset-btn { background: var(--ink); color: #fff; border: none; padding: 12px 20px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+
+  .summary-bar { display: flex; justify-content: space-between; gap: 8px; margin-top: 18px; }
+  .summary-chip { flex: 1; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 6px; text-align: center; }
+  .summary-chip .num { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .summary-chip .lbl { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+
+  .loading-msg { text-align: center; color: var(--muted); padding: 60px 20px; font-size: 14px; }
+
+  .text-update-btn {
+    display: block;
+    width: 100%;
+    margin-top: 14px;
+    padding: 13px 16px;
+    background: none;
+    border: 1.5px dashed var(--line);
+    border-radius: 10px;
+    color: var(--muted);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .text-update-btn:hover { border-color: var(--accent); color: var(--accent); }
+</style>
+</head>
+<body>
+<div id="app"><div class="loading-msg">Loading your list...</div></div>
+
+<script>
+const LEADS = [{"segment": "Bacchus Marsh \u2014 Major Projects (HOT)", "company": "H.Troon (head contractor, Bacchus Marsh Central)", "region": "Ballarat", "phone": "(03) 5339 2208", "address": "833 Creswick Road, Ballarat VIC 3355", "angle": "Building the new $100M Bacchus Marsh Central large-format retail centre, construction underway 2026 \u2014 Ballarat-based builder, 150+ years, family-run. Genuine local-to-local angle: regional builder building in your patch. Ask for the site super or project manager for the Bacchus Marsh Central job specifically.", "id": "L000"}, {"segment": "Bacchus Marsh \u2014 Major Projects (HOT)", "company": "Troon Group (developer, Bacchus Marsh Central)", "region": "South Melbourne", "phone": "info@troongroup.com.au", "address": "Suite 1.01, 163 Eastern Rd, South Melbourne VIC 3205", "angle": "Developer/owner behind the $100M Bacchus Marsh Central project (construction started Q1 2026, opening targeted Easter 2027). H.Troon is their construction arm \u2014 worth approaching H.Troon directly first.", "id": "L001"}, {"segment": "Bacchus Marsh \u2014 Major Projects (HOT)", "company": "Gull Group / Gull & Company", "region": "Ballarat", "phone": "(03) 5331 2222", "address": "632 Sturt St, Ballarat VIC 3350", "angle": "Co-developer of Bacchus Marsh Central alongside Troon Group \u2014 also a major Ballarat-region land developer/retirement living operator. Another local-to-local angle.", "id": "L002"}, {"segment": "Bacchus Marsh \u2014 Major Projects (HOT)", "company": "DeGroup (developer, The Village Bacchus Marsh extension)", "region": "Melbourne (asset local)", "phone": "(03) 9670 9636", "address": "The Village Bacchus Marsh, 160-194 Main St, Bacchus Marsh VIC 3340", "angle": "Owns and is expanding The Village Bacchus Marsh shopping centre \u2014 $10-15M extension, tenders closed Dec 2025, likely under construction now. DeGroup is the landlord/developer, not the builder \u2014 ask their Operations & Tenancy Delivery team who the head contractor is, or approach centre management on site.", "id": "L003"}, {"segment": "Melton/Cobblebank Industrial Corridor", "company": "Goodman Group \u2014 RBR Hub (Truganina/Melton)", "region": "Truganina", "phone": "au.goodman.com", "address": "RBR Hub, Riding Boundary Rd, Truganina VIC 3029", "angle": "88ha master-planned industrial estate within City of Melton. Metcash's mega-DC completed 2024; Super Retail Group and Provincial Home Living are now building out further stages \u2014 an ongoing pipeline of warehouse construction, not a one-off. Leasing contact: Damien Cullen. Builder varies per building \u2014 worth asking Goodman's site/project team who's currently building, or watching tender boards.", "id": "L004"}, {"segment": "Melton/Cobblebank Industrial Corridor", "company": "Frasers Property Industrial \u2014 Westcourse (Cobblebank)", "region": "Cobblebank", "phone": "fraserspropertyindustrial.com/contact-us", "address": "1-15 Ferris Rd, Cobblebank VIC 3338", "angle": "23.4ha industrial estate, ~$215M end value, corner of Western Freeway/Ferris Rd. Actively marketing and building out under Frasers' \u2018Premium Estates\u2019 concept. VIC General Manager: Andrew Hanna. Multiple buildings to come \u2014 genuine multi-year pipeline of warehouse floors.", "id": "L005"}, {"segment": "Melton/Cobblebank Industrial Corridor", "company": "Northpark / Elite Property Group / Bayport (consortium)", "region": "Cobblebank", "phone": "\u2014", "address": "162-180 Ferris Rd, Cobblebank VIC 3338", "angle": "4.9ha business park being developed by a consortium of local industrial developers near Cobblebank station. Smaller and more local than Goodman/Frasers \u2014 may be more accessible to approach directly.", "id": "L006"}, {"segment": "Melton/Cobblebank Industrial Corridor", "company": "X Commercial \u2014 Tullidge St Business Park", "region": "Melton", "phone": "0418 139 772 / stuart@xcommercial.com.au", "address": "24-34 Tullidge St, Melton VIC 3337", "angle": "28 office/warehouse units across multiple stages, actively selling/building now (Stage 1 on the market). Contact: Stuart Macqueen, Director. Smaller-scale, individually-owned units \u2014 good near-term, easy-to-reach target; each unit owner will need their own floor prep as they fit out.", "id": "L007"}, {"segment": "Melton/Cobblebank Industrial Corridor", "company": "Melton Business Park (Savills-marketed land)", "region": "Melton", "phone": "Savills \u2014 Danielle Tadi / Tom Edwards", "address": "3 Federation Drive, Melton VIC 3337", "angle": "Industrial land estate being released for sale by Savills, surrounded by Harvey Norman/Bunnings/Autobarn. Buyers secure land now and build out over the next 1-2 years \u2014 longer runway, but worth knowing about as a future source of new warehouse floors as lots title and construction starts.", "id": "L008"}, {"segment": "Bacchus Marsh \u2014 Major Projects", "company": "Kataland Pty Ltd (developer, Underbank Estate)", "region": "Melbourne", "phone": "(03) 9639 3888", "address": "Level 10, 278 Collins St, Melbourne VIC 3000", "angle": "Major residential masterplan developer for Underbank Estate (up to 1,500 lots) with a proposed town centre and clubhouse still to come. Longer-term prospect \u2014 worth a relationship now for when the commercial/town centre component goes to construction.", "id": "L009"}, {"segment": "Commercial Builders", "company": "Jointly", "region": "North Melbourne", "phone": "1300 564 685", "address": "392-398 Victoria St, North Melbourne VIC 3051", "angle": "New slab / warehouse floor prep before other trades move in \u2014 fast turnaround, one crew, no scheduling headaches.", "id": "L010"}, {"segment": "Commercial Builders", "company": "Kingdom Constructions Group", "region": "Preston", "phone": "1300 383 857", "address": "20 Albert St, Preston VIC 3072", "angle": "New slab / warehouse floor prep before other trades move in \u2014 fast turnaround, one crew, no scheduling headaches.", "id": "L011"}, {"segment": "Commercial Builders", "company": "Hutchinson Builders (Melbourne)", "region": "South Melbourne", "phone": "(03) 9282 9500", "address": "70-72 Cecil St, South Melbourne VIC 3205", "angle": "New slab / warehouse floor prep before other trades move in \u2014 fast turnaround, one crew, no scheduling headaches.", "id": "L012"}, {"segment": "Commercial Builders", "company": "Capitol Commercial Builders", "region": "Melbourne CBD", "phone": "(03) 9629 1668", "address": "Level 4/525 Collins St, Melbourne VIC 3000", "angle": "New slab / warehouse floor prep before other trades move in \u2014 fast turnaround, one crew, no scheduling headaches.", "id": "L013"}, {"segment": "Commercial Builders", "company": "ADCO Constructions Melbourne", "region": "South Melbourne", "phone": "(03) 9832 1400", "address": "Level 9/75 Dorcas St, South Melbourne VIC 3205", "angle": "New slab / warehouse floor prep before other trades move in \u2014 fast turnaround, one crew, no scheduling headaches.", "id": "L014"}, {"segment": "Commercial Builders", "company": "Build Marque", "region": "Melbourne CBD", "phone": "1300 601 871", "address": "L19/180 Lonsdale St, Melbourne VIC 3000", "angle": "New slab / warehouse floor prep before other trades move in \u2014 fast turnaround, one crew, no scheduling headaches. Already builds in Bendigo (Eaglehawk) \u2014 useful regional link.", "id": "L015"}, {"segment": "Fitout Companies", "company": "Canopy Fitouts", "region": "St Kilda Rd", "phone": "1800 434 868", "address": "Level 10/580 St Kilda Rd, Melbourne VIC 3004", "angle": "Prep existing concrete before flooring/finishes go down \u2014 tenancy fitout and make-good turnarounds, fast lead times.", "id": "L016"}, {"segment": "Fitout Companies", "company": "Icon Interiors", "region": "South Melbourne", "phone": "(03) 9989 0600", "address": "101 Moray St, South Melbourne VIC 3205", "angle": "Prep existing concrete before flooring/finishes go down \u2014 tenancy fitout and make-good turnarounds, fast lead times.", "id": "L017"}, {"segment": "Fitout Companies", "company": "Ultimate Fitouts", "region": "Carnegie", "phone": "(03) 9504 4036", "address": "Level 1/1044A Dandenong Rd, Carnegie VIC 3163", "angle": "Prep existing concrete before flooring/finishes go down \u2014 tenancy fitout and make-good turnarounds, fast lead times. Medical/clinic fitouts \u2014 tight compliance timelines.", "id": "L018"}, {"segment": "Fitout Companies", "company": "Agero Fitouts", "region": "Port Melbourne", "phone": "1300 024 376", "address": "Unit 1/323 Ingles St, Port Melbourne VIC 3207", "angle": "Prep existing concrete before flooring/finishes go down \u2014 tenancy fitout and make-good turnarounds, fast lead times. Clinical/office space fitouts.", "id": "L019"}, {"segment": "Fitout Companies", "company": "Total Fitouts Toorak", "region": "Cremorne", "phone": "1300 654 634", "address": "11 Chapel St, Cremorne VIC 3166", "angle": "Prep existing concrete before flooring/finishes go down \u2014 tenancy fitout and make-good turnarounds, fast lead times. Hospitality fitouts.", "id": "L020"}, {"segment": "Fitout Companies", "company": "Concept Commercial Interiors Melbourne", "region": "Melbourne CBD", "phone": "(03) 9650 8494", "address": "Level 10/140 Bourke St, Melbourne VIC 3000", "angle": "Prep existing concrete before flooring/finishes go down \u2014 tenancy fitout and make-good turnarounds, fast lead times. Office fitouts across Melbourne.", "id": "L021"}, {"segment": "Fitout Companies", "company": "Symmetry Commercial", "region": "West Melbourne", "phone": "(03) 9326 3146", "address": "Unit 1/525 Spencer St, West Melbourne VIC 3003", "angle": "Prep existing concrete before flooring/finishes go down \u2014 tenancy fitout and make-good turnarounds, fast lead times.", "id": "L022"}, {"segment": "Fitout Companies", "company": "Storebuild Australia", "region": "Ringwood", "phone": "(03) 9877 8777", "address": "11 Argent Pl, Ringwood VIC 3134", "angle": "Prep existing concrete before flooring/finishes go down \u2014 tenancy fitout and make-good turnarounds, fast lead times. East/outer-east reach.", "id": "L023"}, {"segment": "Shopfitters / Make-Good", "company": "Creative Shopfitting", "region": "Airport West", "phone": "0419 368 987", "address": "12 Moore Rd, Airport West VIC 3042", "angle": "Retail/shopping-centre make-good and fitout floor prep \u2014 tight centre-imposed timelines, reliable single point of contact.", "id": "L024"}, {"segment": "Shopfitters / Make-Good", "company": "ACS - Premier Shopfitters Melbourne", "region": "Melbourne CBD", "phone": "0405 558 778", "address": "10/382 Lonsdale St, Melbourne VIC 3000", "angle": "Retail/shopping-centre make-good and fitout floor prep \u2014 tight centre-imposed timelines, reliable single point of contact.", "id": "L025"}, {"segment": "Shopfitters / Make-Good", "company": "Mea Shopfitting", "region": "Tarneit", "phone": "0426 380 404", "address": "17 Frances Browne Way, Tarneit VIC 3029", "angle": "Retail/shopping-centre make-good and fitout floor prep \u2014 tight centre-imposed timelines, reliable single point of contact. Runs multiple DFO/homemaker centre fitouts \u2014 regular repeat volume.", "id": "L026"}, {"segment": "Shopfitters / Make-Good", "company": "Nationwide Shopfitting Australia", "region": "Laverton North", "phone": "0405 354 857", "address": "Factory 9e/36 Hume Rd, Laverton North VIC 3026", "angle": "Retail/shopping-centre make-good and fitout floor prep \u2014 tight centre-imposed timelines, reliable single point of contact. Ongoing shopping-centre fitout/defect work \u2014 repeat client potential.", "id": "L027"}, {"segment": "Shopfitters / Make-Good", "company": "Commercial and Residential Shopfittings Builder", "region": "Roxburgh Park", "phone": "0466 625 777", "address": "11 Truscott Ave, Roxburgh Park VIC 3064", "angle": "Retail/shopping-centre make-good and fitout floor prep \u2014 tight centre-imposed timelines, reliable single point of contact.", "id": "L028"}, {"segment": "Shopfitters / Make-Good", "company": "Crown Shopfitters", "region": "Clayton", "phone": "(03) 9560 8833", "address": "5 University Pl, Clayton VIC 3168", "angle": "Retail/shopping-centre make-good and fitout floor prep \u2014 tight centre-imposed timelines, reliable single point of contact.", "id": "L029"}, {"segment": "Shopfitters / Make-Good", "company": "Complete Shopfitters Pty Ltd", "region": "Dandenong South", "phone": "(03) 8791 3000", "address": "41/47 Kitchen Rd, Dandenong South VIC 3175", "angle": "Retail/shopping-centre make-good and fitout floor prep \u2014 tight centre-imposed timelines, reliable single point of contact.", "id": "L030"}, {"segment": "Shopfitters / Make-Good", "company": "Shape Shopfitters", "region": "Greensborough", "phone": "(03) 9432 1044", "address": "23 Simms Rd, Greensborough VIC 3088", "angle": "Retail/shopping-centre make-good and fitout floor prep \u2014 tight centre-imposed timelines, reliable single point of contact. Franchise rollout fitouts \u2014 volume potential across sites.", "id": "L031"}, {"segment": "Shopfitters / Make-Good", "company": "Shop Fitters Melbourne", "region": "Tullamarine", "phone": "1300 896 466", "address": "4 Adina Ct, Tullamarine VIC 3043", "angle": "Retail/shopping-centre make-good and fitout floor prep \u2014 tight centre-imposed timelines, reliable single point of contact.", "id": "L032"}, {"segment": "Shopfitters / Make-Good", "company": "AAFS Shopfitting", "region": "Officer South", "phone": "(03) 5943 0581", "address": "17 Newline Rd, Officer South VIC 3809", "angle": "Retail/shopping-centre make-good and fitout floor prep \u2014 tight centre-imposed timelines, reliable single point of contact. South-east growth corridor.", "id": "L033"}, {"segment": "Flooring Installers", "company": "Floorcon - Commercial Flooring Contractors", "region": "Altona North", "phone": "(03) 9041 4958", "address": "3/216 Blackshaws Rd, Altona North VIC 3025", "angle": "Subcontract the concrete prep/grind stage ahead of your flooring install \u2014 keeps you in control of the finish, one less thing to chase.", "id": "L034"}, {"segment": "Flooring Installers", "company": "First Flooring", "region": "Huntingdale", "phone": "1300 225 513", "address": "1/30 Clifford St, Huntingdale VIC 3166", "angle": "Subcontract the concrete prep/grind stage ahead of your flooring install \u2014 keeps you in control of the finish, one less thing to chase. Already does store-fitout flooring \u2014 natural subcontract fit.", "id": "L035"}, {"segment": "Flooring Installers", "company": "Vic Commercial Flooring", "region": "Coburg North", "phone": "0431 460 000", "address": "Unit 1/997 Sydney Rd, Coburg North VIC 3058", "angle": "Subcontract the concrete prep/grind stage ahead of your flooring install \u2014 keeps you in control of the finish, one less thing to chase.", "id": "L036"}, {"segment": "Flooring Installers", "company": "Lockwood Flooring", "region": "Sunshine West", "phone": "(03) 9312 4397", "address": "Unit 1/8 Vella Dr, Sunshine West VIC 3020", "angle": "Subcontract the concrete prep/grind stage ahead of your flooring install \u2014 keeps you in control of the finish, one less thing to chase. Already handles polished-concrete grind & seal repairs \u2014 warm intro, likely knows the trade.", "id": "L037"}, {"segment": "Flooring Installers", "company": "Melbourne Carpet Flooring (MCF)", "region": "Melbourne CBD", "phone": "1300 151 551", "address": "599/585 Little Collins St, Melbourne VIC 3000", "angle": "Subcontract the concrete prep/grind stage ahead of your flooring install \u2014 keeps you in control of the finish, one less thing to chase. Commercial carpet tile/vinyl \u2014 regular prep needs.", "id": "L038"}, {"segment": "Warehouse / Industrial", "company": "Melbourne Industrial Builders", "region": "North Melbourne", "phone": "0407 464 169", "address": "131 Howard St, North Melbourne VIC 3051", "angle": "Warehouse and industrial slab prep/grinding \u2014 large-format floors, consistent finish, minimal downtime for the site.", "id": "L039"}, {"segment": "Warehouse / Industrial", "company": "Griffiths Bruce And Sons (Griffiths Industrial)", "region": "West Footscray", "phone": "0418 316 323", "address": "11-13 Tottenham Parade, West Footscray VIC 3012", "angle": "Warehouse and industrial slab prep/grinding \u2014 large-format floors, consistent finish, minimal downtime for the site.", "id": "L040"}, {"segment": "Warehouse / Industrial", "company": "ARK Industrial", "region": "Laverton North", "phone": "(03) 9430 1107", "address": "3 Little Boundary Rd, Laverton North VIC 3026", "angle": "Warehouse and industrial slab prep/grinding \u2014 large-format floors, consistent finish, minimal downtime for the site.", "id": "L041"}, {"segment": "Warehouse / Industrial", "company": "Finnform Constructions", "region": "Campbellfield", "phone": "0419 781 630", "address": "37 Killara Rd, Campbellfield VIC 3061", "angle": "Warehouse and industrial slab prep/grinding \u2014 large-format floors, consistent finish, minimal downtime for the site.", "id": "L042"}, {"segment": "Regional VIC \u2014 Bendigo", "company": "Fairbrother Construction", "region": "East Bendigo", "phone": "(03) 5445 9700", "address": "97 Strickland Rd, East Bendigo VIC 3550", "angle": "New slab / warehouse floor prep before other trades move in \u2014 fast turnaround, one crew, no scheduling headaches. Major regional commercial builder \u2014 highest-value regional target.", "id": "L043"}, {"segment": "Regional VIC \u2014 Bendigo", "company": "Yarrington Construction", "region": "Bendigo", "phone": "(03) 5444 3489", "address": "1/103 Mitchell St, Bendigo VIC 3550", "angle": "New slab / warehouse floor prep before other trades move in \u2014 fast turnaround, one crew, no scheduling headaches. Does repeat business + residential work.", "id": "L044"}, {"segment": "Regional VIC \u2014 Geelong", "company": "Lyons Construction", "region": "Geelong", "phone": "(03) 5221 4088", "address": "100 Fyans St, Geelong VIC 3220", "angle": "New slab / warehouse floor prep before other trades move in \u2014 fast turnaround, one crew, no scheduling headaches. Built commercial office space \u2014 confirmed commercial capability.", "id": "L045"}, {"segment": "Regional VIC \u2014 Geelong", "company": "Plan Group Geelong", "region": "Geelong", "phone": "(03) 4246 0360", "address": "Level 2/73 Malop St, Geelong VIC 3220", "angle": "New slab / warehouse floor prep before other trades move in \u2014 fast turnaround, one crew, no scheduling headaches.", "id": "L046"}, {"segment": "Regional VIC \u2014 Geelong", "company": "Geelong Constructions", "region": "Newtown/Geelong", "phone": "(03) 5292 8073", "address": "Suite 5/1 Rutland St, Newtown VIC 3220", "angle": "New slab / warehouse floor prep before other trades move in \u2014 fast turnaround, one crew, no scheduling headaches. Multi-townhouse builds \u2014 larger slab areas.", "id": "L047"}, {"segment": "Regional VIC \u2014 Ballarat", "company": "MKM Building Group Pty Ltd", "region": "Mitchell Park, Ballarat", "phone": "(03) 5331 6694", "address": "12 Liberator Dr, Mitchell Park VIC 3355", "angle": "Warehouse and industrial slab prep/grinding \u2014 large-format floors, consistent finish, minimal downtime for the site. Shed/industrial builds.", "id": "L048"}];
+let statuses = {};
+let skippedToday = [];
+let emails = {};
+
+function getQueue() {
+  const remaining = LEADS.filter(l => !statuses[l.id] || statuses[l.id] === 'followup');
+  const notSkipped = remaining.filter(l => !skippedToday.includes(l.id));
+  const skipped = remaining.filter(l => skippedToday.includes(l.id));
+  return [...notSkipped, ...skipped];
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function render() {
+  const app = document.getElementById('app');
+  const queue = getQueue();
+  const done = LEADS.filter(l => statuses[l.id] === 'contacted' || statuses[l.id] === 'not_interested').length;
+  const total = LEADS.length;
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  const current = queue[0];
+
+  const spokeCount = LEADS.filter(l => statuses[l.id] === 'contacted').length;
+  const tryCount = LEADS.filter(l => statuses[l.id] === 'followup').length;
+  const notKeenCount = LEADS.filter(l => statuses[l.id] === 'not_interested').length;
+
+  let cardHtml;
+  if (current) {
+    const telHref = 'tel:' + current.phone.replace(/[^+\d]/g, '');
+    cardHtml = `
+      <div class="card">
+        <span class="eyebrow">${escapeHtml(current.segment)}</span>
+        <h2 class="company">${escapeHtml(current.company)}</h2>
+        <div class="region">${escapeHtml(current.region)}</div>
+        <p class="angle">${escapeHtml(current.angle)}</p>
+        <a class="call-btn" href="${telHref}">
+          <span>CALL</span> <span class="phone-num">${escapeHtml(current.phone)}</span>
+        </a>
+        <div class="address-line">${escapeHtml(current.address)}</div>
+        <label class="email-label" for="email-input">Got an email for a quote? Pop it in here</label>
+        <input type="email" id="email-input" class="email-input" placeholder="name@company.com.au"
+               value="${escapeHtml(emails[current.id] || '')}" autocomplete="off" />
+        <hr class="divider" />
+        <div class="outcome-label">What happened?</div>
+        <div class="outcome-grid">
+          <button class="outcome-btn" data-action="contacted" data-id="${current.id}"><span class="tag">Done</span>Spoke to them</button>
+          <button class="outcome-btn" data-action="followup" data-id="${current.id}"><span class="tag">Later</span>No answer, try again</button>
+          <button class="outcome-btn" data-action="not_interested" data-id="${current.id}"><span class="tag">Closed</span>Not interested</button>
+          <button class="outcome-btn" data-action="skip" data-id="${current.id}"><span class="tag">Next</span>Skip for now</button>
+        </div>
+      </div>
+    `;
+  } else {
+    cardHtml = `
+      <div class="card done-screen">
+        <div class="big-tick">&#127881;</div>
+        <h2>That's the list done!</h2>
+        <p>Every business has been called, followed up, or marked not interested.</p>
+        <button class="reset-btn" id="reset-btn">Start the list again</button>
+      </div>
+    `;
+  }
+
+  app.innerHTML = `
+    <div class="topline">
+      <h1>Today's Calls</h1>
+      <span class="count">${done} / ${total} done</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+    ${cardHtml}
+    <div class="summary-bar">
+      <div class="summary-chip"><div class="num">${spokeCount}</div><div class="lbl">Spoke to</div></div>
+      <div class="summary-chip"><div class="num">${tryCount}</div><div class="lbl">Try again</div></div>
+      <div class="summary-chip"><div class="num">${notKeenCount}</div><div class="lbl">Not keen</div></div>
+      <div class="summary-chip"><div class="num">${queue.length}</div><div class="lbl">Left today</div></div>
+    </div>
+    <button class="text-update-btn" id="text-update-btn">&#128172; Text Ange an update</button>
+  `;
+
+  app.querySelectorAll('.outcome-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-id');
+      const action = btn.getAttribute('data-action');
+      if (action === 'skip') {
+        skippedToday.push(id);
+      } else {
+        statuses[id] = action;
+        skippedToday = skippedToday.filter(x => x !== id);
+        saveStatuses();
+      }
+      render();
+    });
+  });
+
+  const emailInput = document.getElementById('email-input');
+  if (emailInput && current) {
+    emailInput.addEventListener('change', () => {
+      emails[current.id] = emailInput.value.trim();
+      saveEmails();
+    });
+  }
+
+  const resetBtn = document.getElementById('reset-btn');
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      statuses = {};
+      skippedToday = [];
+      emails = {};
+      saveStatuses();
+      saveEmails();
+      render();
+    });
+  }
+
+  const textBtn = document.getElementById('text-update-btn');
+  if (textBtn) {
+    textBtn.addEventListener('click', () => {
+      const body = encodeURIComponent(buildSummaryText());
+      window.location.href = `sms:?body=${body}`;
+    });
+  }
+}
+
+function saveStatuses() {
+  try {
+    localStorage.setItem('mark-lead-statuses', JSON.stringify(statuses));
+  } catch (e) {
+    console.error('Could not save progress on this device:', e);
+  }
+}
+
+function saveEmails() {
+  try {
+    localStorage.setItem('mark-lead-emails', JSON.stringify(emails));
+  } catch (e) {
+    console.error('Could not save emails on this device:', e);
+  }
+}
+
+function init() {
+  try {
+    const raw = localStorage.getItem('mark-lead-statuses');
+    if (raw) {
+      statuses = JSON.parse(raw);
+    }
+  } catch (e) {
+    statuses = {};
+  }
+  try {
+    const rawEmails = localStorage.getItem('mark-lead-emails');
+    if (rawEmails) {
+      emails = JSON.parse(rawEmails);
+    }
+  } catch (e) {
+    emails = {};
+  }
+  render();
+}
+
+function buildSummaryText() {
+  const spoke = LEADS.filter(l => statuses[l.id] === 'contacted');
+  const followup = LEADS.filter(l => statuses[l.id] === 'followup');
+  const notInterested = LEADS.filter(l => statuses[l.id] === 'not_interested');
+  const total = LEADS.length;
+  const done = spoke.length + notInterested.length;
+  const withEmails = LEADS.filter(l => emails[l.id]);
+
+  let msg = `HPC call list update: ${done}/${total} done. `;
+  msg += `Spoke to ${spoke.length}, ${followup.length} to try again, ${notInterested.length} not interested.`;
+  if (spoke.length) {
+    msg += `\n\nSpoke to: ` + spoke.map(l => l.company).join(', ');
+  }
+  if (followup.length) {
+    msg += `\n\nTry again: ` + followup.map(l => l.company).join(', ');
+  }
+  if (withEmails.length) {
+    msg += `\n\nEmails for quotes:\n` + withEmails.map(l => `${l.company}: ${emails[l.id]}`).join('\n');
+  }
+  return msg;
+}
+
+init();
+</script>
+</body>
+</html>
